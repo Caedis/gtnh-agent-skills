@@ -30,7 +30,8 @@ MARIONETTE_MAX_BLOCK_SECONDS=0 marionette launch --task runClient --install --in
 - Don't use the user's existing worlds.
 - After changing code, run `marionette hotswap --build` from the mod's repo. It compiles and swaps the classes into the running client.
 - Relaunch through Gradle, with the same `launch` command plus `--restart`, only when hotswap can't apply the change: the reply lists classes in `failed` or `staticInitChanged`, or you changed recipe or block registration, lang files or textures. Don't use `--replay` for this, because it skips the build.
-- If the client hangs at 0 fps while joining, its window is probably hidden. Relaunch with `vblank_mode=0 __GL_SYNC_TO_VBLANK=0`.
+- On Linux, put `vblank_mode=0 __GL_SYNC_TO_VBLANK=0` in front of `launch`. Otherwise vsync can throttle a hidden window to about 0 fps, even after joining fine.
+- Once in the world, check `state --fields fps` before testing. A starved client makes waits time out and looks like a sync bug.
 
 ## 3. Test
 
@@ -39,8 +40,10 @@ MARIONETTE_MAX_BLOCK_SECONDS=0 marionette launch --task runClient --install --in
 - Try the edge cases too: power lost, machine disabled, chunk unloaded and reloaded, block broken, feature toggled back off.
 - For `run` with quotes in the code, use `--file`. Session lines do not survive nested quoting.
 - Item metadata goes in the id: `give --item gregtech:gt.blockmachines@<id>`.
+- For an empty hand, select an empty hotbar slot with `key --key <1-9>` and confirm `held` is null with `inventory`. `give` can't give air.
 - `tp` resets survival flight, so start flying after it.
 - Finish with `logs --problems --since-launch`.
+- Run `command --text "/time set 6000"` right before screenshots, so they aren't taken at night.
 - Open every screenshot and look at it before saying it shows something.
 
 ## 4. Clean up
