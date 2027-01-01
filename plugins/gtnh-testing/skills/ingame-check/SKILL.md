@@ -1,0 +1,56 @@
+---
+name: ingame-check
+description: Check a GTNH mod change in a running Minecraft 1.7.10 dev client with MarionetteNH - rendering, GUIs, tooltips, client sync, machine behavior, screenshots for a PR. Use when asked to test something in game, show it working, take screenshots, or reproduce a bug by playing. For recipes, multiblock formation, or anything that should keep being checked in CI, use integration-test instead.
+---
+
+# In-game check with MarionetteNH
+
+MarionetteNH drives a real dev client from the shell. This skill covers setup and cleanup. The commands themselves are documented in the MarionetteNH checkout's `AGENTS.md`. Read that first, then use `marionette help <command>`.
+
+If the behavior can be asserted and should stay fixed, also write a Horizon-QA test (`integration-test`).
+
+## 1. Find MarionetteNH
+
+1. Use `marionette` if it is on the `PATH`, otherwise `../MarionetteNH/bin/marionette` next to the mod's checkout.
+2. If neither exists, ask the user where it is, or whether to clone https://github.com/GTNewHorizons/MarionetteNH next to the mod.
+3. Run `marionette version`. If no release is built, run `python3 scripts/release.py --skip-tests` in that checkout, in the background.
+
+## 2. Launch
+
+Note whether `run/client/mods/` already has a `marionettenh-*.jar`. That decides the cleanup.
+
+From the mod's repo, in the background:
+
+```bash
+MARIONETTE_MAX_BLOCK_SECONDS=0 marionette launch --task runClient --install --instance <name> --world <name>
+```
+
+- `--instance` keeps saves, options and screenshots away from the user's own dev client. It still **shares `mods/` and `config/`** with `run/client`, so mods can rewrite the user's config files.
+- Aim later commands at it with `--dir run/client-<name>`.
+- Don't use the user's existing worlds.
+- After changing code, launch through Gradle again. `--replay` starts the last packaged jar, so it misses changes that were only compiled.
+- If the client hangs at 0 fps while joining, its window is probably hidden. Relaunch with `vblank_mode=0 __GL_SYNC_TO_VBLANK=0`.
+
+## 3. Test
+
+- Put the steps in one `session` script. Use real input (`use`, `key`, `click-slot`) for what the player does, and read results with `peek` and `block`.
+- Check the state as well as the picture. For synced values, read both `--side server` and `--side client`.
+- Try the edge cases too: power lost, machine disabled, chunk unloaded and reloaded, block broken, feature toggled back off.
+- For `run` with quotes in the code, use `--file`. Session lines do not survive nested quoting.
+- Item metadata goes in the id: `give --item gregtech:gt.blockmachines@<id>`.
+- `tp` resets survival flight, so start flying after it.
+- Finish with `logs --problems --since-launch`.
+- Open every screenshot and look at it before saying it shows something.
+
+## 4. Clean up
+
+1. `marionette stop`
+2. Copy screenshots worth keeping out of the instance. The next step deletes them.
+3. `marionette instances --remove <name>`. Never delete the folder by hand: it links into `run/client`.
+4. Remove the `marionettenh-*.jar` from `run/client/mods/` if it was not there before.
+
+## 5. Report
+
+Say what was checked and what was not, such as a dedicated server or the full pack. A DevEnv run is not a Fullpack test, so don't tick that box in the PR checklist.
+
+`gh pr create --attach <file>` uploads screenshots on recent versions of `gh`. Only push or open a PR when the user asks.
