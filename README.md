@@ -114,8 +114,10 @@ A standalone skill is a plugin with one skill in it, both with the same name. Do
 - The `description` decides when a skill loads, so name the situations it is for and the ones it isn't.
 - Try it from a local checkout with `claude --plugin-dir plugins/<plugin>`.
 - Run `npx skills add . --list` to check that other agents can find it.
-- Run `claude plugin validate .` and `claude plugin validate plugins/<plugin>`.
+- Run `claude plugin validate --strict .` and `claude plugin validate --strict plugins/<plugin>`.
 - Raise `version` in `plugin.json`, or people who have it installed won't get the change.
+
+CI checks the version, runs `claude plugin validate --strict`, and checks that skill names match their folders, plugins are in `marketplace.json` and skills are in the table above.
 
 ## License
 

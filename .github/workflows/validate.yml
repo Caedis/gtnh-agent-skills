@@ -1,0 +1,77 @@
+name: Validate
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check skills and plugins are consistent
+        run: |
+          fail=0
+          err() { echo "::error file=$1::$2"; fail=1; }
+
+          while IFS= read -r f; do
+            if [[ ! $f =~ ^plugins/[^/]+/skills/([^/]+)/SKILL\.md$ ]]; then
+              err "$f" "SKILL.md must be at plugins/<plugin>/skills/<skill>/SKILL.md"
+              continue
+            fi
+            skill=${BASH_REMATCH[1]}
+            name=$(awk '/^---/ { n++; next } n == 1 && sub(/^name: */, "")' "$f")
+            [[ $name == "$skill" ]] || err "$f" "name '$name' does not match folder '$skill'"
+            grep -qF "| \`$skill\` |" README.md || err README.md "Skill '$skill' is missing from the table"
+          done < <(git ls-files 'SKILL.md' '*/SKILL.md')
+
+          for dir in plugins/*/; do
+            dir=${dir%/}
+            manifest=$dir/.claude-plugin/plugin.json
+            if [[ ! -f $manifest ]]; then
+              err "$manifest" "Missing plugin.json"
+              continue
+            fi
+            name=$(jq -r .name "$manifest")
+            jq -e --arg n "$name" --arg s "./$dir" \
+              'any(.plugins[]; .name == $n and .source == $s)' \
+              .claude-plugin/marketplace.json > /dev/null ||
+              err .claude-plugin/marketplace.json "Plugin '$name' with source './$dir' is not listed"
+          done
+          exit $fail
+
+      - name: Check plugin versions were raised
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          fail=0
+          for dir in plugins/*/; do
+            manifest=${dir}.claude-plugin/plugin.json
+            git diff --quiet "$BASE...HEAD" -- "$dir" && continue
+            # New plugins have no version to compare
+            git cat-file -e "$BASE:$manifest" 2> /dev/null || continue
+            old=$(git show "$BASE:$manifest" | jq -r .version)
+            new=$(jq -r .version "$manifest")
+            if [[ $new == "$old" || $(printf '%s\n' "$old" "$new" | sort -V | tail -n 1) != "$new" ]]; then
+              echo "::error file=$manifest::Plugin changed, so raise version above $old (now $new)"
+              fail=1
+            fi
+          done
+          exit $fail
+
+      - name: Run claude plugin validate
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          claude plugin validate --strict .
+          for dir in plugins/*/; do
+            claude plugin validate --strict "$dir"
+          done
