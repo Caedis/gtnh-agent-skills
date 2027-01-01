@@ -28,7 +28,8 @@ MARIONETTE_MAX_BLOCK_SECONDS=0 marionette launch --task runClient --install --in
 - `--instance` keeps saves, options and screenshots away from the user's own dev client. It still **shares `mods/` and `config/`** with `run/client`, so mods can rewrite the user's config files.
 - Aim later commands at it with `--dir run/client-<name>`.
 - Don't use the user's existing worlds.
-- After changing code, launch through Gradle again. `--replay` starts the last packaged jar, so it misses changes that were only compiled.
+- After changing code, run `marionette hotswap --build` from the mod's repo. It compiles and swaps the classes into the running client.
+- Relaunch through Gradle, with the same `launch` command plus `--restart`, only when hotswap can't apply the change: the reply lists classes in `failed` or `staticInitChanged`, or you changed recipe or block registration, lang files or textures. Don't use `--replay` for this, because it skips the build.
 - If the client hangs at 0 fps while joining, its window is probably hidden. Relaunch with `vblank_mode=0 __GL_SYNC_TO_VBLANK=0`.
 
 ## 3. Test

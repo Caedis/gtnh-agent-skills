@@ -29,9 +29,12 @@ For everyone working on a mod, commit this as `.claude/settings.json` in its rep
       "source": { "source": "github", "repo": "GTNewHorizons/gtnh-agent-skills" }
     }
   },
-  "enabledPlugins": { "gtnh-testing@gtnh": true }
+  "enabledPlugins": { "gtnh-testing@gtnh": true },
+  "attribution": { "commit": "", "pr": "", "sessionUrl": false }
 }
 ```
+
+`attribution` stops Claude Code from adding itself to commits and PRs, since the AI Policy doesn't allow AI co-author tags. If you installed it only for yourself, add that line to your own `~/.claude/settings.json`.
 
 Updates are not automatic by default. Run `/plugin marketplace update gtnh`, or turn on auto-update for `gtnh` under **Marketplaces** in `/plugin`.
 
@@ -113,3 +116,7 @@ A standalone skill is a plugin with one skill in it, both with the same name. Do
 - Run `npx skills add . --list` to check that other agents can find it.
 - Run `claude plugin validate .` and `claude plugin validate plugins/<plugin>`.
 - Raise `version` in `plugin.json`, or people who have it installed won't get the change.
+
+## License
+
+[MIT](LICENSE)
